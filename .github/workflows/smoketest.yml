@@ -5,27 +5,49 @@ on:
     - cron: '0 8 * * 1'  # Weekly on Monday at 08:00 UTC
   push:
     branches: [main]
-    paths: ['samples/**']
+    paths: ['README.md', 'samples/**', '.github/workflows/smoketest.yml', '.github/workflows/check-versions.yml']
   pull_request:
-    paths: ['samples/**']
+    paths: ['README.md', 'samples/**', '.github/workflows/smoketest.yml', '.github/workflows/check-versions.yml']
   workflow_dispatch:
 
 jobs:
   smoketest:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Minimum Spotless
+            java_pin: MINIMUM_JAVA
+            profile: minimum
+          - name: Current samples
+            java_pin: CURRENT_JAVA
+            profile: current
     steps:
       - uses: actions/checkout@v7
+      - name: Read Java version
+        id: java
+        env:
+          JAVA_PIN: ${{ matrix.java_pin }}
+        run: |
+          source samples/smoke-versions.env
+          echo "version=${!JAVA_PIN}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with:
-          java-version: '21'
+          java-version: ${{ steps.java.outputs.version }}
           distribution: temurin
       - name: Cache Maven repository
         uses: actions/cache@v6
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-samples-${{ hashFiles('samples/**/pom.xml') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-samples-${{ matrix.profile }}-${{ hashFiles('samples/**/pom.xml', 'samples/smoke-versions.env', 'samples/**/maven-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-maven-samples-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.4.1
+      - name: Check README version table
+        run: python3 samples/update-readme-versions.py --check
       - name: Run smoke tests
-        run: ./samples/smoke-test.sh
+        run: ./samples/smoke-test.sh ${{ matrix.profile }}

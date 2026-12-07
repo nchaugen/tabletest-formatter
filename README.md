@@ -409,20 +409,29 @@ java -jar tabletest-formatter-cli.jar --verbose \
 
 ## Requirements
 
-**Minimum:**
-- **Java:** 17 or later
-
-**Tested with:**
-- **Gradle:** 8.12
-- **Maven:** 3.9.9
-- **Spotless Gradle Plugin:** 8.4.0
-- **Spotless Maven Plugin:** 3.4.0
+The formatter requires Java 17 or later.
 
 **Minimum Spotless versions** for native `tableTestFormatter` support:
 - **Spotless Gradle 8.3.0+ / Maven 3.3.0+** — Java and Kotlin files (requires Java 21+ build)
 - **Spotless Gradle 8.4.0+ / Maven 3.4.0+** — Java 17+ build support and `.table` file formatting
 
 The formatter runs on any platform with Java 17+: Linux, macOS, Windows.
+
+**Verified Spotless integration configurations**
+
+<!-- BEGIN generated smoke versions -->
+
+| Component | Minimum Spotless | Current samples |
+|---|---|---|
+| Build JDK | 17 | 21 |
+| Spotless Gradle plugin | 8.4.0 | 8.12.0 |
+| Spotless Maven plugin | 3.4.0 | 3.12.0 |
+| Kotlin Gradle plugin | 1.9.20 | 2.5.0 |
+| Kotlin Maven plugin | 1.9.20 | 2.5.0 |
+| Gradle | 8.1 | 8.14 |
+| Maven | 3.6.3 | 3.9.11 |
+
+<!-- END generated smoke versions -->
 
 ## Contributing
 

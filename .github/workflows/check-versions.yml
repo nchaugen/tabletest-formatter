@@ -100,18 +100,21 @@ jobs:
               > samples/latest-versions.env
 
             # Update Maven sample
-            sed -i "/<artifactId>spotless-maven-plugin</{n;s|<version>[0-9.]*</version>|<version>${SPOTLESS_MAVEN}</version>|}" samples/maven-sample/pom.xml
+            sed -i "s|<spotless.version>[^<]*</spotless.version>|<spotless.version>${SPOTLESS_MAVEN}</spotless.version>|" samples/maven-sample/pom.xml
             sed -i "/<artifactId>tabletest-junit</{n;s|<version>[0-9.]*</version>|<version>${TABLETEST_JUNIT}</version>|}" samples/maven-sample/pom.xml
             sed -i "/<artifactId>junit-jupiter</{n;s|<version>[0-9.]*</version>|<version>${JUNIT}</version>|}" samples/maven-sample/pom.xml
             sed -i "s|<kotlin.version>[0-9.]*</kotlin.version>|<kotlin.version>${KOTLIN}</kotlin.version>|" samples/maven-sample/pom.xml
 
             # Update Gradle sample
-            sed -i "s|id 'org.jetbrains.kotlin.jvm' version '[0-9.]*'|id 'org.jetbrains.kotlin.jvm' version '${KOTLIN}'|" samples/gradle-sample/build.gradle
-            sed -i "s|id 'com.diffplug.spotless' version '[0-9.]*'|id 'com.diffplug.spotless' version '${SPOTLESS_GRADLE}'|" samples/gradle-sample/build.gradle
+            sed -i "s|^kotlinVersion=.*|kotlinVersion=${KOTLIN}|" samples/gradle-sample/gradle.properties
+            sed -i "s|^spotlessVersion=.*|spotlessVersion=${SPOTLESS_GRADLE}|" samples/gradle-sample/gradle.properties
             sed -i "s|org.tabletest:tabletest-junit:[0-9.]*|org.tabletest:tabletest-junit:${TABLETEST_JUNIT}|" samples/gradle-sample/build.gradle
             sed -i "s|org.junit.jupiter:junit-jupiter:[0-9.]*|org.junit.jupiter:junit-jupiter:${JUNIT}|" samples/gradle-sample/build.gradle
-            sed -i "s|org.jetbrains.kotlin:kotlin-stdlib:[0-9.]*|org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN}|" samples/gradle-sample/build.gradle
           fi
+
+      - name: Update README version table
+        if: steps.update.outputs.updated == 'true'
+        run: python3 samples/update-readme-versions.py
 
       - name: Create pull request
         if: steps.update.outputs.updated == 'true'
