@@ -2,11 +2,38 @@
 # Smoke test for both Spotless integration samples.
 # Mirrors the steps documented in README.md.
 #
-# Usage: ./smoke-test.sh
+# Usage: ./smoke-test.sh [current|minimum]
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+profile="${1:-current}"
+samples_dir="$SCRIPT_DIR"
+gradle=(./gradlew --no-daemon -q)
+maven=(./mvnw -q)
+
+case "$profile" in
+    current) ;;
+    minimum)
+        source "$SCRIPT_DIR/smoke-versions.env"
+        samples_dir="$(mktemp -d "${TMPDIR:-/tmp}/tabletest-smoke.XXXXXX")"
+        trap 'rm -rf -- "$samples_dir"' EXIT
+        cp -R "$SCRIPT_DIR/gradle-sample" "$SCRIPT_DIR/maven-sample" "$samples_dir"
+
+        printf 'distributionUrl=https://services.gradle.org/distributions/gradle-%s-bin.zip\n' \
+            "$MINIMUM_GRADLE" > "$samples_dir/gradle-sample/gradle/wrapper/gradle-wrapper.properties"
+        printf 'distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/%s/apache-maven-%s-bin.zip\n' \
+            "$MINIMUM_MAVEN" "$MINIMUM_MAVEN" > "$samples_dir/maven-sample/.mvn/wrapper/maven-wrapper.properties"
+
+        gradle+=("-PspotlessVersion=$MINIMUM_SPOTLESS_GRADLE" "-PkotlinVersion=$MINIMUM_KOTLIN")
+        maven+=("-Dspotless.version=$MINIMUM_SPOTLESS_MAVEN" "-Dkotlin.version=$MINIMUM_KOTLIN")
+        ;;
+    *)
+        printf 'Usage: %s [current|minimum]\n' "$0" >&2
+        exit 2
+        ;;
+esac
 
 ok()        { printf '  ✅  %s\n' "$1"; }
 fail_step() { printf '  ❌  %s\n' "$1" >&2; exit 1; }
@@ -30,47 +57,42 @@ expect_failure() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────────
-printf '\nGradle sample (plugin 8.4.0)\n'
+printf '\nGradle sample (%s)\n' "$profile"
 printf '%.0s─' {1..40}; echo
-cd "$SCRIPT_DIR/gradle-sample"
-
-if [[ ! -f gradlew ]]; then
-    echo "  Generating Gradle wrapper..."
-    gradle wrapper --gradle-version 8.12 -q
-fi
+cd "$samples_dir/gradle-sample"
 
 expect_success "spotlessCheck passes on formatted files (idempotency)" \
-    ./gradlew spotlessCheck --no-daemon -q
+    "${gradle[@]}" spotlessCheck
 
 ./reset-for-demo.sh > /dev/null
 
 expect_failure "spotlessCheck detects violations after reset" \
-    ./gradlew spotlessCheck --no-daemon -q
+    "${gradle[@]}" spotlessCheck
 
 expect_success "spotlessApply formats successfully" \
-    ./gradlew spotlessApply --no-daemon -q
+    "${gradle[@]}" spotlessApply
 
 expect_success "spotlessCheck passes after apply (idempotent)" \
-    ./gradlew spotlessCheck --no-daemon -q
+    "${gradle[@]}" spotlessCheck
 
 # ──────────────────────────────────────────────────────────────────────────────
-printf '\nMaven sample (plugin 3.4.0)\n'
+printf '\nMaven sample (%s)\n' "$profile"
 printf '%.0s─' {1..40}; echo
-cd "$SCRIPT_DIR/maven-sample"
+cd "$samples_dir/maven-sample"
 
 expect_success "spotless:check passes on formatted files (idempotency)" \
-    mvn spotless:check -q
+    "${maven[@]}" spotless:check
 
 ./reset-for-demo.sh > /dev/null
 
 expect_failure "spotless:check detects violations after reset" \
-    mvn spotless:check -q
+    "${maven[@]}" spotless:check
 
 expect_success "spotless:apply formats successfully" \
-    mvn spotless:apply -q
+    "${maven[@]}" spotless:apply
 
 expect_success "spotless:check passes after apply (idempotent)" \
-    mvn spotless:check -q
+    "${maven[@]}" spotless:check
 
 # ──────────────────────────────────────────────────────────────────────────────
 printf '\nAll smoke tests passed ✅\n\n'
