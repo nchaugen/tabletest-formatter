@@ -426,8 +426,8 @@ The formatter runs on any platform with Java 17+: Linux, macOS, Windows.
 | Build JDK | 17 | 21 |
 | Spotless Gradle plugin | 8.4.0 | 8.12.0 |
 | Spotless Maven plugin | 3.4.0 | 3.12.0 |
-| Kotlin Gradle plugin | 1.9.20 | 2.4.21 |
-| Kotlin Maven plugin | 1.9.20 | 2.4.21 |
+| Kotlin Gradle plugin | 1.9.20 | 2.5.0 |
+| Kotlin Maven plugin | 1.9.20 | 2.5.0 |
 | Gradle | 8.1 | 8.14 |
 | Maven | 3.6.3 | 3.9.11 |
 
