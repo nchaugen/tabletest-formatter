@@ -6,9 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Uses tabletest-parser 1.3.0 (was 1.2.1), which keeps a set as written
 ### Fixed
 - A table with CRLF line endings keeps them: formatted rows came back with LF, while comment and blank lines kept CRLF
-- A set keeps an element written twice: `{a, a, b}` became `{a, b}`, so formatting changed the text and not only its whitespace. Needs tabletest-parser with `WrittenSet`
+- A set keeps an element written twice: `{a, a, b}` became `{a, b}`, so formatting changed the text and not only its whitespace.
 - Column widths now follow Unicode data and count each visible character once: flags, emoji joined with a zero-width joiner, emoji with a skin tone and keycaps take two columns (a joined family took six); text-style symbols such as ☀ take one; format characters such as the soft hyphen take none; Tangut, Nüshu and newer kana take two
 
 ## [1.1.3] - 2026-11-02
