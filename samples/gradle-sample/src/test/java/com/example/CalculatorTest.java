@@ -1,6 +1,6 @@
 package com.example;
 
-import org.tabletest.TableTest;
+import org.tabletest.junit.TableTest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -26,7 +26,7 @@ class CalculatorTest {
         assertEquals(product, x * y);
     }
 
-    @TableTest(resource = "data.csv", value = """
+    @TableTest(value = """
         name    | age | valid
         Alice   | 30  | true
         Bob     | 17  | false

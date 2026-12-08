@@ -1,6 +1,6 @@
 package com.example
 
-import org.tabletest.TableTest
+import org.tabletest.junit.TableTest
 import org.junit.jupiter.api.Assertions.assertEquals
 
 class StringUtilsTest {
@@ -15,12 +15,12 @@ class StringUtilsTest {
         assertEquals(expected, input.uppercase())
     }
 
-    @TableTest(value = """
+    @TableTest(value = ["""
         text   | reversed
         abc    | cba
         hello  | olleh
         kotlin | niltok
-        """)
+        """])
     fun testReverse(text: String, reversed: String) {
         assertEquals(reversed, text.reversed())
     }
