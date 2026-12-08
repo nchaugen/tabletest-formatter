@@ -191,7 +191,7 @@ plugins {
 spotless {
     java {
         tableTestFormatter()
-        // tableTestFormatter('1.1.3') // pin a specific version
+        // tableTestFormatter('1.1.4') // pin a specific version
     }
     kotlin {
         tableTestFormatter()
@@ -306,13 +306,13 @@ Java developers can fetch the CLI JAR using Maven:
 
 ```bash
 mvn dependency:get \
-  -Dartifact=org.tabletest:tabletest-formatter-cli:1.1.3:jar:shaded \
+  -Dartifact=org.tabletest:tabletest-formatter-cli:1.1.4:jar:shaded \
   -Dtransitive=false
 ```
 
 The JAR will be downloaded to your local Maven repository:
 ```
-~/.m2/repository/org/tabletest/tabletest-formatter-cli/1.1.3/
+~/.m2/repository/org/tabletest/tabletest-formatter-cli/1.1.4/
 ```
 
 **Option 2: Download from GitHub Releases**
@@ -329,7 +329,7 @@ mvn clean install
 
 The executable JAR will be at:
 ```
-tabletest-formatter-cli/target/tabletest-formatter-cli-1.1.3.jar
+tabletest-formatter-cli/target/tabletest-formatter-cli-1.1.4.jar
 ```
 
 #### Usage
