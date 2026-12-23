@@ -64,6 +64,21 @@ public class StringArrayLayoutTest {
         assertThat(formatted(sourceLines, configuredIndent)).isEqualTo(formattedLines);
     }
 
+    @DisplayName("Leaves an array whose table does not parse unchanged")
+    @Description("""
+            The formatter changes the array only when it can read the table. It adds no trailing
+            spaces to the entries and does not move them.
+            """)
+    @TableTest("""
+        Scenario                  | Source lines                                      | Configured indent      | Formatted lines?
+        A list with no end        | ['@TableTest({', '"name|age",', '"[Al|30"', '})'] | {'space:4', 'space:0'} | ['@TableTest({', '"name|age",', '"[Al|30"', '})']
+        A row with a missing cell | ['@TableTest({', '"name|age",', '"Alice"', '})']  | {'space:4', 'space:0'} | ['@TableTest({', '"name|age",', '"Alice"', '})']
+        """)
+    void leavesAnArrayThatDoesNotParseUnchanged(
+            @Lines List<String> sourceLines, Config configuredIndent, @Lines List<String> formattedLines) {
+        assertThat(formatted(sourceLines, configuredIndent)).isEqualTo(formattedLines);
+    }
+
     /** The lines the formatter produces for these lines of source at the configured indent. */
     private List<String> formatted(List<String> sourceLines, Config configuredIndent) {
         String result = formatter.format(String.join("\n", sourceLines) + "\n", configuredIndent);

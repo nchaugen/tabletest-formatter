@@ -22,6 +22,7 @@ import org.tabletest.parser.TableParser;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -88,6 +89,11 @@ public class TableTestFormatter {
      * @throws NullPointerException if tableText, baseIndentString, or config is null
      */
     public String format(String tableText, String baseIndentString, Config config) {
+        return formatIfValid(tableText, baseIndentString, config).orElse(tableText);
+    }
+
+    /** The formatted table text, or nothing when the text is not a valid table. */
+    Optional<String> formatIfValid(String tableText, String baseIndentString, Config config) {
         Objects.requireNonNull(tableText, "tableText must not be null");
         Objects.requireNonNull(baseIndentString, "baseIndentString must not be null");
         Objects.requireNonNull(config, "config must not be null");
@@ -116,10 +122,10 @@ public class TableTestFormatter {
             String withComments = addBackCommentsAndBlankLines(lines, commentOrBlankLines, formatted);
 
             // Apply indentation as final step if requested
-            return config.indentSize() > 0 ? applyIndentation(withComments, config, baseIndentString) : withComments;
+            return Optional.of(
+                    config.indentSize() > 0 ? applyIndentation(withComments, config, baseIndentString) : withComments);
         } catch (Exception e) {
-            // Return input unchanged if parsing or formatting fails
-            return tableText;
+            return Optional.empty();
         }
     }
 

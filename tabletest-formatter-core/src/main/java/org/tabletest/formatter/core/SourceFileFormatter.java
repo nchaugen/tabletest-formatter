@@ -21,10 +21,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Formats source files containing @TableTest annotations.
  * Processes matches in reverse order to avoid offset tracking.
+ * A table that is not valid stays unchanged, and a formatted table keeps the line endings of the file.
  */
 public class SourceFileFormatter {
 
@@ -58,63 +60,57 @@ public class SourceFileFormatter {
     }
 
     private String formatMatch(String result, String originalContent, TableMatch match, Config config) {
-        return switch (match.matchType()) {
-            case TEXT_BLOCK -> formatTextBlockMatch(result, originalContent, match, config);
-            case STRING_ARRAY -> formatStringArrayMatch(result, originalContent, match, config);
+        String original = originalContent.substring(match.tableContentStart(), match.tableContentEnd());
+        String baseIndentString = originalContent.substring(match.baseIndentStart(), match.baseIndentEnd());
+        String withLineFeeds = original.replace("\r\n", "\n");
+
+        Optional<String> formatted = switch (match.matchType()) {
+            case TEXT_BLOCK -> formatTextBlock(withLineFeeds, baseIndentString, config);
+            case STRING_ARRAY -> formatStringArray(withLineFeeds, baseIndentString, config);
         };
+
+        return formatted
+                .filter(text -> !text.equals(withLineFeeds))
+                .map(text -> text.replace("\n", lineEndingOf(originalContent)))
+                .map(text -> result.substring(0, match.tableContentStart())
+                        + text
+                        + result.substring(match.tableContentEnd()))
+                .orElse(result);
     }
 
-    private String formatTextBlockMatch(String result, String originalContent, TableMatch match, Config config) {
-        String originalTable = originalContent.substring(match.tableContentStart(), match.tableContentEnd());
-        String baseIndentString = originalContent.substring(match.baseIndentStart(), match.baseIndentEnd());
-        String formattedTable = formatter.format(originalTable, baseIndentString, config);
+    /** The first line ending decides, as a file normally has one kind. */
+    private static String lineEndingOf(String content) {
+        int firstLineFeed = content.indexOf('\n');
+        return firstLineFeed > 0 && content.charAt(firstLineFeed - 1) == '\r' ? "\r\n" : "\n";
+    }
 
-        if (formattedTable.equals(originalTable)) {
-            return result;
-        }
-
+    private Optional<String> formatTextBlock(String table, String baseIndentString, Config config) {
         // Ensure at least one newline after the opening quotes ("""): required syntax in Java,
         // better readability in Kotlin. Indented formatting normalises to exactly one newline;
         // without indentation, existing leading newlines pass through unchanged.
-        String replacement = formattedTable.startsWith("\n") ? formattedTable : "\n" + formattedTable;
-        return result.substring(0, match.tableContentStart()) + replacement + result.substring(match.tableContentEnd());
+        return formatter
+                .formatIfValid(table, baseIndentString, config)
+                .filter(formatted -> !formatted.equals(table))
+                .map(formatted -> formatted.startsWith("\n") ? formatted : "\n" + formatted);
     }
 
-    private String formatStringArrayMatch(String result, String originalContent, TableMatch match, Config config) {
-        String arrayContent = originalContent.substring(match.tableContentStart(), match.tableContentEnd());
-        String baseIndentString = originalContent.substring(match.baseIndentStart(), match.baseIndentEnd());
-
+    private Optional<String> formatStringArray(String arrayContent, String baseIndentString, Config config) {
         List<StringArrayItem> items = arrayContentParser.parse(arrayContent);
         List<String> entryValues = items.stream()
                 .filter(StringArrayItem.Entry.class::isInstance)
                 .map(item -> ((StringArrayItem.Entry) item).value())
                 .toList();
-        if (entryValues.isEmpty()) {
-            return result;
-        }
 
-        // Format as plain table text using existing formatter logic
-        String tableText = String.join("\n", entryValues);
-        String formattedTable = formatter.format(tableText, "", Config.NO_INDENT);
-
-        List<String> formattedEntries = splitIntoEntryLines(formattedTable);
-        if (formattedEntries.size() != entryValues.size()) {
-            // Graceful degradation: formatted lines no longer map one-to-one onto entries
-            return result;
-        }
-
-        // Build indented string array
         String indent = config.indentSize() > 0
                 ? baseIndentString + config.indentStyle().repeat(config.indentSize())
                 : baseIndentString;
 
-        String formatted = "\n" + renderArrayLines(items, formattedEntries, indent) + "\n" + baseIndentString;
-
-        if (formatted.equals(arrayContent)) {
-            return result;
-        }
-
-        return result.substring(0, match.tableContentStart()) + formatted + result.substring(match.tableContentEnd());
+        // Without one formatted line for each entry, the lines cannot go back into the array
+        return formatter
+                .formatIfValid(String.join("\n", entryValues), "", Config.NO_INDENT)
+                .map(this::splitIntoEntryLines)
+                .filter(entryLines -> entryLines.size() == entryValues.size())
+                .map(entryLines -> "\n" + renderArrayLines(items, entryLines, indent) + "\n" + baseIndentString);
     }
 
     private List<String> splitIntoEntryLines(String formattedTable) {

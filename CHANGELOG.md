@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Uses tabletest-parser 1.4.0 (was 1.3.0). A table with a `// @known-issue` comment that has no data row on the next line is left unchanged
+### Fixed
+- A string array whose table has an error is left unchanged. Before, its rows were padded with trailing spaces
+- A table in a Java or Kotlin file with CRLF line endings keeps them. Before, its rows came back with LF
 
 ## [1.1.4] - 2026-12-08
 ### Changed
