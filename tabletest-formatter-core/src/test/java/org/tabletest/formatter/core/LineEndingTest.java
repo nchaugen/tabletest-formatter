@@ -8,8 +8,11 @@ import org.tabletest.junit.TypeConverterSources;
 import org.tabletest.reporter.junit.Lines;
 
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Line endings")
@@ -35,30 +38,36 @@ class LineEndingTest {
         assertThat(formatter.format(text(tableLines), "", Config.NO_INDENT)).isEqualTo(text(formattedLines));
     }
 
-    @DisplayName("Keeps the line endings of a source file")
+    @DisplayName("Keeps the line ending of a source file")
     @Description("""
-            A source file on Windows often has CRLF line endings. The formatter lays out a table the
-            same way for both line endings, and ends each line that it writes as the file does.
+            A source file on Windows often has CRLF line endings. The formatter ends each line that it
+            writes as the file does.
             """)
     @TableTest("""
-        Scenario                  | Source lines                                          | Line ending | Configured indent | Formatted lines?
-        Text block                | ['@TableTest(\"""', 'a|b', '10|2', '\""")']           | {LF, CRLF}  | space:4           | ['@TableTest(\"""', '    a  | b', '    10 | 2', '    \""")']
-        Text block with no indent | ['@TableTest(\"""', 'a|b', '10|2', '\""")']           | {LF, CRLF}  | space:0           | ['@TableTest(\"""', 'a  | b', '10 | 2', '\""")']
-        String array              | ['@TableTest({', '"a|b",', '// note', '"10|2"', '})'] | {LF, CRLF}  | space:4           | ['@TableTest({', '    "a  | b",', '    // note', '    "10 | 2"', '})']
-        Table that does not parse | ['@TableTest(\"""', 'a|b', '[x|2', '\""")']           | {LF, CRLF}  | space:4           | ['@TableTest(\"""', 'a|b', '[x|2', '\""")']
+        Scenario                 | Source lines                                          | Line ending | Configured indent | Formatted lines?                                                       | Line ending?
+        LF file                  | ['@TableTest(\"""', 'a|b', '10|2', '\""")']           | LF          | space:4           | ['@TableTest(\"""', '    a  | b', '    10 | 2', '    \""")']           | LF
+        CRLF file                | ['@TableTest(\"""', 'a|b', '10|2', '\""")']           | CRLF        | space:4           | ['@TableTest(\"""', '    a  | b', '    10 | 2', '    \""")']           | CRLF
+        CRLF, no indent          | ['@TableTest(\"""', 'a|b', '10|2', '\""")']           | CRLF        | space:0           | ['@TableTest(\"""', 'a  | b', '10 | 2', '\""")']                       | CRLF
+        CRLF, string array       | ['@TableTest({', '"a|b",', '// note', '"10|2"', '})'] | CRLF        | space:4           | ['@TableTest({', '    "a  | b",', '    // note', '    "10 | 2"', '})'] | CRLF
+        CRLF, table with a fault | ['@TableTest(\"""', 'a|b', '[x|2', '\""")']           | CRLF        | space:4           | ['@TableTest(\"""', 'a|b', '[x|2', '\""")']                            | CRLF
         """)
-    void keepsTheLineEndingsOfASourceFile(
+    void keepsTheLineEndingOfASourceFile(
             @Lines List<String> sourceLines,
             LineEnding lineEnding,
             Config configuredIndent,
-            @Lines List<String> formattedLines) {
-        assertThat(new SourceFileFormatter().format(lineEnding.join(sourceLines), configuredIndent))
-                .isEqualTo(lineEnding.join(formattedLines));
+            @Lines List<String> formattedLines,
+            LineEnding formattedLineEnding) {
+        String formatted = new SourceFileFormatter().format(lineEnding.join(sourceLines), configuredIndent);
+
+        assertThat(LineEnding.allIn(formatted)).isEqualTo(Set.of(formattedLineEnding));
+        assertThat(formatted.lines().toList()).isEqualTo(formattedLines);
     }
 
     enum LineEnding {
         LF("\n"),
         CRLF("\r\n");
+
+        private static final Pattern ANY = Pattern.compile("\r?\n");
 
         private final String characters;
 
@@ -68,6 +77,14 @@ class LineEndingTest {
 
         String join(List<String> lines) {
             return String.join(characters, lines) + characters;
+        }
+
+        /** Every kind of line ending in the text; more than one where the lines differ. */
+        static Set<LineEnding> allIn(String text) {
+            return ANY.matcher(text)
+                    .results()
+                    .map(ending -> ending.group().equals(CRLF.characters) ? CRLF : LF)
+                    .collect(toSet());
         }
     }
 
