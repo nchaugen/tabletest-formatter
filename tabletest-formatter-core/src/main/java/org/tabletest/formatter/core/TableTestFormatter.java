@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -98,32 +99,38 @@ public class TableTestFormatter {
         Objects.requireNonNull(baseIndentString, "baseIndentString must not be null");
         Objects.requireNonNull(config, "config must not be null");
 
+        return config.indentSize() > 0
+                ? formatAtIndent(
+                        tableText, baseIndentString + config.indentStyle().repeat(config.indentSize()))
+                : alignColumns(tableText, UnaryOperator.identity());
+    }
+
+    /**
+     * The formatted table with every line at exactly this indent, or nothing when the text is not a valid table.
+     * The last line holds only the indent, for the closing quotes.
+     */
+    Optional<String> formatAtIndent(String tableText, String indent) {
+        return alignColumns(tableText.strip(), String::trim).map(aligned -> applyIndentation(aligned, indent));
+    }
+
+    /**
+     * The table with its columns aligned, or nothing when the text is not a valid table.
+     * A comment line and a blank line are no rows: each stays in place, as {@code keptLine} gives it.
+     */
+    private Optional<String> alignColumns(String tableText, UnaryOperator<String> keptLine) {
         try {
-            // Strip and normalize whitespace structure when using indentation
-            String input = config.indentSize() > 0 ? tableText.strip() : tableText;
+            String[] lines =
+                    Arrays.stream(tableText.split("\n", -1)).map(keptLine).toArray(String[]::new);
 
-            // Trim lines when indentation will be applied to normalize spacing
-            String[] lines = config.indentSize() > 0
-                    ? Arrays.stream(input.split("\n", -1)).map(String::trim).toArray(String[]::new)
-                    : input.split("\n", -1);
-
-            // Identify comment and blank lines
             List<Integer> commentOrBlankLines = IntStream.range(0, lines.length)
                     .filter(i -> isCommentLine(lines[i]) || isBlankLine(lines[i]))
                     .boxed()
                     .toList();
 
-            // Format the table (parser ignores comments and blank lines)
-            Table table = TableParser.parse(input, true);
+            // The parser ignores comments and blank lines
+            Table table = TableParser.parse(tableText, true);
 
-            String formatted = formatTable(table);
-
-            // Add back preserved comments and blank lines
-            String withComments = addBackCommentsAndBlankLines(lines, commentOrBlankLines, formatted);
-
-            // Apply indentation as final step if requested
-            return Optional.of(
-                    config.indentSize() > 0 ? applyIndentation(withComments, config, baseIndentString) : withComments);
+            return Optional.of(addBackCommentsAndBlankLines(lines, commentOrBlankLines, formatTable(table)));
         } catch (Exception e) {
             return Optional.empty();
         }
@@ -172,8 +179,7 @@ public class TableTestFormatter {
         return String.join("\n", result);
     }
 
-    private String applyIndentation(String formatted, Config config, String baseIndentString) {
-        String indent = baseIndentString + config.indentStyle().repeat(config.indentSize());
+    private String applyIndentation(String formatted, String indent) {
         String[] lines = formatted.split("\n", -1);
 
         // Indent each line (blank lines stay empty to avoid trailing whitespace)

@@ -1041,11 +1041,20 @@ class TableTestExtractorTest {
 
     /** The base indent the extractor reads from the one table in these lines of source. */
     private String baseIndentOf(List<String> sourceLines) {
-        String source = String.join("\n", sourceLines) + "\n";
-        List<TableMatch> matches = extractor.findAll(source);
+        TableMatch match = onlyTableIn(sourceLines);
+        return sourceOf(sourceLines).substring(match.baseIndentStart(), match.baseIndentEnd());
+    }
+
+    /** The one table the extractor finds in these lines of source. */
+    private TableMatch onlyTableIn(List<String> sourceLines) {
+        List<TableMatch> matches = extractor.findAll(sourceOf(sourceLines));
 
         assertThat(matches).hasSize(1);
-        return source.substring(matches.get(0).baseIndentStart(), matches.get(0).baseIndentEnd());
+        return matches.get(0);
+    }
+
+    private static String sourceOf(List<String> sourceLines) {
+        return String.join("\n", sourceLines) + "\n";
     }
 
     // ========== String Array Tests ==========
