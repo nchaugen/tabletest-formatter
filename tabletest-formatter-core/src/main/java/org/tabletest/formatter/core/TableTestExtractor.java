@@ -24,6 +24,9 @@ import java.util.List;
  * Uses a state machine to track code context (comments, strings, method scope)
  * to reliably distinguish real annotations from ones inside string literals.
  * This solves the key limitation of regex-based extraction.
+ * <p>
+ * For each table it also finds the line that the indent starts from: the line of the
+ * annotation, or the opening quotes of a text block when they stand on a line of their own.
  */
 public class TableTestExtractor {
 
@@ -52,6 +55,7 @@ public class TableTestExtractor {
         int baseIndentStart = -1;
         int baseIndentEnd = -1;
         int tableContentStart = -1;
+        TableMatch.IndentOrigin indentOrigin = TableMatch.IndentOrigin.ANNOTATION_LINE;
 
         while (tableContentEnd < sourceCode.length()) {
             char c = sourceCode.charAt(tableContentEnd);
@@ -104,6 +108,7 @@ public class TableTestExtractor {
                             j++;
                         }
                         baseIndentEnd = j;
+                        indentOrigin = TableMatch.IndentOrigin.ANNOTATION_LINE;
                         // Switch to looking for text block (will skip comments/strings naturally)
                         state = State.LOOKING_FOR_TABLE_CONTENT;
                     }
@@ -127,7 +132,15 @@ public class TableTestExtractor {
 
                     // Check for string/char literals (skip them)
                     if (c == '"' && next == '"' && nextNext == '"') {
-                        // Found opening """ - start extracting at the first content character
+                        // Found opening """ - on a line of their own, the indent starts from that line
+                        int quotesLineStart = findLineStart(sourceCode, tableContentEnd);
+                        String beforeQuotes = sourceCode.substring(quotesLineStart, tableContentEnd);
+                        if (beforeQuotes.isBlank()) {
+                            baseIndentStart = quotesLineStart;
+                            baseIndentEnd = tableContentEnd;
+                            indentOrigin = TableMatch.IndentOrigin.OPENING_QUOTES_LINE;
+                        }
+                        // Start extracting at the first content character
                         tableContentStart = tableContentEnd + 3;
                         state = State.TEXT_BLOCK;
                         tableContentEnd += 3;
@@ -198,7 +211,8 @@ public class TableTestExtractor {
                                     tableContentStart,
                                     tableContentEnd,
                                     baseIndentStart,
-                                    baseIndentEnd));
+                                    baseIndentEnd,
+                                    indentOrigin));
 
                             // Reset tracking
                             baseIndentStart = -1;
@@ -236,7 +250,8 @@ public class TableTestExtractor {
                                 tableContentStart,
                                 tableContentEnd,
                                 baseIndentStart,
-                                baseIndentEnd));
+                                baseIndentEnd,
+                                TableMatch.IndentOrigin.ANNOTATION_LINE));
                         baseIndentStart = -1;
                         baseIndentEnd = -1;
                         tableContentStart = -1;

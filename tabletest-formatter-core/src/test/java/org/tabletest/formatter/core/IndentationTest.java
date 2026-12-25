@@ -62,6 +62,9 @@ public class IndentationTest {
             Source lines hold the block as the author wrote it. Formatted lines hold what the
             formatter writes back. The rule above says what one level of indent is. This rule says
             where the level starts from.
+
+            In every row the opening quotes stand on the line of the annotation. The next rule
+            covers opening quotes on a line of their own.
             """)
     @TableTest("""
         Scenario                      | Source lines                                                         | Configured indent | Formatted lines?
@@ -72,6 +75,35 @@ public class IndentationTest {
         Indent size zero stays flush  | ['@TableTest(\"""', 'name|age', 'Alice|30', '\""")']                 | space:0           | ['@TableTest(\"""', 'name  | age', 'Alice | 30', '\""")']
         """)
     void startsTheIndentFromTheAnnotationLine(
+            @Lines List<String> sourceLines, Config configuredIndent, @Lines List<String> formattedLines) {
+        assertThat(formatted(sourceLines, configuredIndent)).isEqualTo(formattedLines);
+    }
+
+    @DisplayName("Follows the opening quotes on a line of their own")
+    @Description("""
+            Some code formatters write the opening quotes of a text block on the line after the
+            annotation. google-java-format and ktfmt do so. The opening quotes then stand on a line
+            of their own: only whitespace comes before them on that line.
+
+            The formatter writes the table lines and the closing quotes with the exact whitespace
+            of that line. The configured indent does not apply to such a table. So the code
+            formatter and this formatter write the same layout. Run this formatter after the code
+            formatter.
+
+            With an indent size of zero, this rule does not apply: the formatter indents no table
+            in a source file. The last row shows what the formatter writes then.
+            """)
+    @TableTest("""
+        Scenario                                  | Source lines                                                                             | Configured indent    | Formatted lines?
+        google-java-format 2.0.0, AOSP style      | ['@TableTest(', '        \"""', '        name|age', '        Alice|30', '        \""")'] | space:4              | ['@TableTest(', '        \"""', '        name  | age', '        Alice | 30', '        \""")']
+        google-java-format 2.0.0, Google style    | ['@TableTest(', '    \"""', '    name|age', '    Alice|30', '    \""")']                 | space:2              | ['@TableTest(', '    \"""', '    name  | age', '    Alice | 30', '    \""")']
+        Tabs before the quotes                    | ['@TableTest(', '\t\t\"""', '    name|age', '    Alice|30', '    \""")']                 | {'space:4', 'tab:1'} | ['@TableTest(', '\t\t\"""', '\t\tname  | age', '\t\tAlice | 30', '\t\t\""")']
+        Rows left of the quotes                   | ['@TableTest(', '        \"""', '    name|age', '    Alice|30', '    \""")']             | space:4              | ['@TableTest(', '        \"""', '        name  | age', '        Alice | 30', '        \""")']
+        Kotlin, a comma after the closing quotes  | ['@TableTest(', '  \"""', 'name|age', 'Alice|30', '\""",', ')']                          | space:4              | ['@TableTest(', '  \"""', '  name  | age', '  Alice | 30', '  \""",', ')']
+        Kotlin, the header right after the quotes | ['@TableTest(', '  \"""name|age', 'Alice|30', '\""")']                                   | space:4              | ['@TableTest(', '  \"""', '  name  | age', '  Alice | 30', '  \""")']
+        Indent size zero                          | ['@TableTest(', '    \"""', '    name|age', '    Alice|30', '    \""")']                 | space:0              | ['@TableTest(', '    \"""', 'name  | age', 'Alice | 30', '    \""")']
+        """)
+    void followsTheOpeningQuotesOnALineOfTheirOwn(
             @Lines List<String> sourceLines, Config configuredIndent, @Lines List<String> formattedLines) {
         assertThat(formatted(sourceLines, configuredIndent)).isEqualTo(formattedLines);
     }

@@ -29,16 +29,21 @@ public class StringArrayLayoutTest {
 
             The formatter writes the entries at the configured indent. The Indentation feature says
             what an indent does in general. An indent takes the form style:size.
+
+            The indent of an array always starts from the annotation's own line. An opening brace
+            on a line of its own does not change that. The rule for the opening quotes of a text
+            block does not apply to an array.
             """)
     @TableTest("""
-        Scenario                 | Source lines                                          | Configured indent | Formatted lines?
-        Entries on one line      | ['@TableTest({"name|age","Alice|30","Bob|7"})']       | space:4           | ['@TableTest({', '    "name  | age",', '    "Alice | 30 ",', '    "Bob   | 7  "', '})']
-        Entries already on lines | ['@TableTest({', '"name|age",', '"Alice|30"', '})']   | space:4           | ['@TableTest({', '    "name  | age",', '    "Alice | 30 "', '})']
-        A single entry           | ['@TableTest({"name|age"})']                          | space:4           | ['@TableTest({', '    "name | age"', '})']
-        Wide characters          | ['@TableTest({"name|width","你好|4","hello|5"})']     | space:4           | ['@TableTest({', '    "name  | width",', '    "你好  | 4    ",', '    "hello | 5    "', '})']
-        An empty entry           | ['@TableTest({"a|b", "", "1|2"})']                    | space:4           | ['@TableTest({', '    "a | b",', '    "     ",', '    "1 | 2"', '})']
-        Already laid out         | ['@TableTest({', '    "a | b",', '    "1 | 2"', '})'] | space:4           | ['@TableTest({', '    "a | b",', '    "1 | 2"', '})']
-        No indent configured     | ['@TableTest({"name|age","Alice|30"})']               | space:0           | ['@TableTest({', '"name  | age",', '"Alice | 30 "', '})']
+        Scenario                           | Source lines                                                                            | Configured indent | Formatted lines?
+        Entries on one line                | ['@TableTest({"name|age","Alice|30","Bob|7"})']                                         | space:4           | ['@TableTest({', '    "name  | age",', '    "Alice | 30 ",', '    "Bob   | 7  "', '})']
+        Entries already on lines           | ['@TableTest({', '"name|age",', '"Alice|30"', '})']                                     | space:4           | ['@TableTest({', '    "name  | age",', '    "Alice | 30 "', '})']
+        A single entry                     | ['@TableTest({"name|age"})']                                                            | space:4           | ['@TableTest({', '    "name | age"', '})']
+        Wide characters                    | ['@TableTest({"name|width","你好|4","hello|5"})']                                       | space:4           | ['@TableTest({', '    "name  | width",', '    "你好  | 4    ",', '    "hello | 5    "', '})']
+        An empty entry                     | ['@TableTest({"a|b", "", "1|2"})']                                                      | space:4           | ['@TableTest({', '    "a | b",', '    "     ",', '    "1 | 2"', '})']
+        Already laid out                   | ['@TableTest({', '    "a | b",', '    "1 | 2"', '})']                                   | space:4           | ['@TableTest({', '    "a | b",', '    "1 | 2"', '})']
+        Opening brace on a line of its own | ['@TableTest(', '        {', '        "name|age",', '        "Alice|30"', '        })'] | space:4           | ['@TableTest(', '        {', '    "name  | age",', '    "Alice | 30 "', '})']
+        No indent configured               | ['@TableTest({"name|age","Alice|30"})']                                                 | space:0           | ['@TableTest({', '"name  | age",', '"Alice | 30 "', '})']
         """)
     void laysOutEachEntryOnItsOwnLine(
             @Lines List<String> sourceLines, Config configuredIndent, @Lines List<String> formattedLines) {

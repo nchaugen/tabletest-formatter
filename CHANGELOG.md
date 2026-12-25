@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- With the opening `"""` on a line of their own, as google-java-format writes them, the rows get the indent of that line. Run the formatter after the Java or Kotlin formatter
 - Uses tabletest-parser 1.4.0 (was 1.3.0). A table with a `// @known-issue` comment that has no data row on the next line is left unchanged
 ### Fixed
 - A string array whose table has an error is left unchanged. Before, its rows were padded with trailing spaces

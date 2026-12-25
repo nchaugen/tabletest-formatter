@@ -228,6 +228,43 @@ class CliIntegrationTest {
     }
 
     @Test
+    void shouldKeepTheLayoutOfGoogleJavaFormatAospStyle(@TempDir Path tempDir) throws IOException, URISyntaxException {
+        // Given: a file as google-java-format 2.0.0 writes it in AOSP style, in a project that indents by 4
+        Path testFile = tempDir.resolve("GoogleJavaFormatAospStyleTest.java");
+        copyUnformattedFile(testFile);
+        writeEditorConfigWithIndentSize(tempDir, 4);
+
+        // When: applying formatting
+        int exitCode = executeCliApplyMode(tempDir);
+
+        // Then: the columns are aligned, and every line keeps the indent that google-java-format gave it
+        assertThat(exitCode).isZero();
+        assertThat(actualContent(testFile)).isEqualTo(expectedContent(testFile));
+
+        // And: the formatted file needs no further change
+        assertThat(executeCliCheckMode(tempDir)).isZero();
+    }
+
+    @Test
+    void shouldKeepTheLayoutOfGoogleJavaFormatGoogleStyle(@TempDir Path tempDir)
+            throws IOException, URISyntaxException {
+        // Given: a file as google-java-format 2.0.0 writes it in Google style, in a project that indents by 2
+        Path testFile = tempDir.resolve("GoogleJavaFormatGoogleStyleTest.java");
+        copyUnformattedFile(testFile);
+        writeEditorConfigWithIndentSize(tempDir, 2);
+
+        // When: applying formatting
+        int exitCode = executeCliApplyMode(tempDir);
+
+        // Then: the columns are aligned, and every line keeps the indent that google-java-format gave it
+        assertThat(exitCode).isZero();
+        assertThat(actualContent(testFile)).isEqualTo(expectedContent(testFile));
+
+        // And: the formatted file needs no further change
+        assertThat(executeCliCheckMode(tempDir)).isZero();
+    }
+
+    @Test
     void shouldReportAndSkipUnreadableFileAndFormatTheRest(@TempDir Path tempDir)
             throws IOException, URISyntaxException {
         // Given: a non-UTF-8 file (sorted first) alongside a valid unformatted file
@@ -315,6 +352,12 @@ class CliIntegrationTest {
     private void copyFormattedFile(Path destination) throws IOException, URISyntaxException {
         String fileName = destination.getFileName().toString();
         copyTestFile(FORMATTED_DIR, fileName, destination);
+    }
+
+    private void writeEditorConfigWithIndentSize(Path directory, int indentSize) throws IOException {
+        Files.writeString(
+                directory.resolve(".editorconfig"),
+                "root = true\n\n[*.java]\nindent_style = space\nindent_size = " + indentSize + "\n");
     }
 
     private String actualContent(Path file) throws IOException {

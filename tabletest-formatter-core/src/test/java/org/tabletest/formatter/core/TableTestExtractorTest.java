@@ -1039,6 +1039,30 @@ class TableTestExtractorTest {
         assertThat(baseIndentOf(sourceLines)).isEqualTo(indent);
     }
 
+    @DisplayName("Takes the base indent from quotes on a line of their own")
+    @Description("""
+            The opening quotes of a text block stand on a line of their own when only whitespace
+            comes before them on that line. The base indent is then the whitespace before the
+            quotes, and the Indentation feature adds no level to it.
+
+            Anything else before the quotes on their line keeps the annotation line as the start
+            of the indent. A string array always starts from the annotation line.
+            """)
+    @TableTest("""
+        Scenario                                   | Source lines                                                                          | Indent starts from? | Base indent?
+        Quotes right after the parenthesis         | ['  @TableTest(\"""', '      x|y', '      1|2', '      \""")']                        | ANNOTATION_LINE     | '  '
+        Quotes alone on the next line              | ['  @TableTest(', '      \"""', '      x|y', '      1|2', '      \""")']              | OPENING_QUOTES_LINE | '      '
+        A comment after the parenthesis            | ['  @TableTest( // prices', '      \"""', '      x|y', '      1|2', '      \""")']    | OPENING_QUOTES_LINE | '      '
+        A comment before the quotes                | ['  @TableTest(', '      /* prices */ \"""', '      x|y', '      1|2', '      \""")'] | ANNOTATION_LINE     | '  '
+        A member name before the quotes            | ['  @TableTest(', '      value = \"""', '      x|y', '      1|2', '      \""")']      | ANNOTATION_LINE     | '  '
+        String array, brace alone on the next line | ['  @TableTest(', '      {', '      "x|y",', '      "1|2"', '      })']               | ANNOTATION_LINE     | '  '
+        """)
+    void takesTheBaseIndentFromQuotesOnTheirOwnLine(
+            @Lines List<String> sourceLines, TableMatch.IndentOrigin indentStartsFrom, String baseIndent) {
+        assertThat(onlyTableIn(sourceLines).indentOrigin()).isEqualTo(indentStartsFrom);
+        assertThat(baseIndentOf(sourceLines)).isEqualTo(baseIndent);
+    }
+
     /** The base indent the extractor reads from the one table in these lines of source. */
     private String baseIndentOf(List<String> sourceLines) {
         TableMatch match = onlyTableIn(sourceLines);

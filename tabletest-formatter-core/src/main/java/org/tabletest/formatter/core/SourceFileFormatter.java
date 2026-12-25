@@ -27,6 +27,7 @@ import java.util.Optional;
  * Formats source files containing @TableTest annotations.
  * Processes matches in reverse order to avoid offset tracking.
  * A table that is not valid stays unchanged, and a formatted table keeps the line endings of the file.
+ * The rows of a text block follow its opening quotes when the quotes stand on a line of their own.
  */
 public class SourceFileFormatter {
 
@@ -65,7 +66,7 @@ public class SourceFileFormatter {
         String withLineFeeds = original.replace("\r\n", "\n");
 
         Optional<String> formatted = switch (match.matchType()) {
-            case TEXT_BLOCK -> formatTextBlock(withLineFeeds, baseIndentString, config);
+            case TEXT_BLOCK -> formatTextBlock(withLineFeeds, baseIndentString, match.indentOrigin(), config);
             case STRING_ARRAY -> formatStringArray(withLineFeeds, baseIndentString, config);
         };
 
@@ -84,14 +85,29 @@ public class SourceFileFormatter {
         return firstLineFeed > 0 && content.charAt(firstLineFeed - 1) == '\r' ? "\r\n" : "\n";
     }
 
-    private Optional<String> formatTextBlock(String table, String baseIndentString, Config config) {
+    private Optional<String> formatTextBlock(
+            String table, String baseIndentString, TableMatch.IndentOrigin indentOrigin, Config config) {
         // Ensure at least one newline after the opening quotes ("""): required syntax in Java,
         // better readability in Kotlin. Indented formatting normalises to exactly one newline;
         // without indentation, existing leading newlines pass through unchanged.
-        return formatter
-                .formatIfValid(table, baseIndentString, config)
+        return formatAtIndentOf(table, baseIndentString, indentOrigin, config)
                 .filter(formatted -> !formatted.equals(table))
                 .map(formatted -> formatted.startsWith("\n") ? formatted : "\n" + formatted);
+    }
+
+    /**
+     * A table follows opening quotes on a line of their own: it gets the exact indentation of that line.
+     * Any other table gets the indentation of the annotation line plus one configured level.
+     * With an indent size of zero, no table is indented.
+     */
+    private Optional<String> formatAtIndentOf(
+            String table, String baseIndentString, TableMatch.IndentOrigin indentOrigin, Config config) {
+        boolean followsOpeningQuotes =
+                indentOrigin == TableMatch.IndentOrigin.OPENING_QUOTES_LINE && config.indentSize() > 0;
+
+        return followsOpeningQuotes
+                ? formatter.formatAtIndent(table, baseIndentString)
+                : formatter.formatIfValid(table, baseIndentString, config);
     }
 
     private Optional<String> formatStringArray(String arrayContent, String baseIndentString, Config config) {

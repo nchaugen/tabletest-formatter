@@ -129,6 +129,8 @@ Preserved exactly as-is, including indentation.
 - Java/Kotlin files: Tables indented relative to `@TableTest` annotation position
 - Base indentation preserved (tabs stay tabs, spaces stay spaces)
 - Additional indentation added using configured `indentStyle`
+- Opening `"""` on a line of their own, as google-java-format and ktfmt write them: the rows and the closing `"""` get the exact indentation of that line, and no indentation is added
+- Run the formatter after the Java or Kotlin formatter, so that the rows follow the `"""` where that formatter puts them
 
 **Error handling:**
 The formatter follows a **graceful degradation** policy – malformed tables, unparseable content, or empty input returns unchanged. This ensures formatting never breaks your build.
@@ -174,6 +176,7 @@ indent_size = 2
 **Indent behavior:**
 - `indent_size = 0` – Tables align exactly with their `@TableTest` annotation
 - `indent_size = N` – Adds N indent characters (spaces or tabs) beyond the base level
+- Opening `"""` on a line of their own – The rows get the exact indentation of that line, and `indent_size` is not used unless it is `0`
 
 ## Integration
 

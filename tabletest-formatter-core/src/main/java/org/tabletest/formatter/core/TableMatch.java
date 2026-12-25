@@ -23,12 +23,26 @@ package org.tabletest.formatter.core;
  * @param tableContentEnd   byte offset where table content ends
  * @param baseIndentStart   byte offset where base indentation starts
  * @param baseIndentEnd     byte offset where base indentation ends
+ * @param indentOrigin      the line that the base indentation comes from
  */
 public record TableMatch(
-        MatchType matchType, int tableContentStart, int tableContentEnd, int baseIndentStart, int baseIndentEnd) {
+        MatchType matchType,
+        int tableContentStart,
+        int tableContentEnd,
+        int baseIndentStart,
+        int baseIndentEnd,
+        IndentOrigin indentOrigin) {
 
     enum MatchType {
         TEXT_BLOCK,
         STRING_ARRAY
+    }
+
+    /** The line that the indent of a table starts from. */
+    enum IndentOrigin {
+        /** The line of the annotation: the table lines get its indentation plus one configured level. */
+        ANNOTATION_LINE,
+        /** The opening quotes of a text block on a line of their own: the table lines get its exact indentation. */
+        OPENING_QUOTES_LINE
     }
 }
