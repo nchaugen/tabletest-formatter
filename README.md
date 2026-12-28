@@ -141,10 +141,11 @@ TableTest Formatter reads configuration from `.editorconfig` files following the
 
 **Supported properties:**
 
-| Property        | Values         | Default | Description                                           |
-|-----------------|----------------|---------|-------------------------------------------------------|
-| `indent_style`  | `space`, `tab` | `space` | Type of indentation for additional indent beyond base |
-| `indent_size`   | `0`-`N`        | `4`     | Number of indent characters to add beyond base        |
+| Property        | Values         | Default       | Description                                           |
+|-----------------|----------------|---------------|-------------------------------------------------------|
+| `indent_style`  | `space`, `tab` | `space`       | Type of indentation for additional indent beyond base |
+| `indent_size`   | `0`-`N`, `tab` | `4`           | Width of the indent beyond base, in columns           |
+| `tab_width`     | `1`-`N`        | `indent_size` | Width of a tab, in columns                            |
 
 **Example `.editorconfig`:**
 
@@ -175,7 +176,9 @@ indent_size = 2
 
 **Indent behavior:**
 - `indent_size = 0` – Tables align exactly with their `@TableTest` annotation
-- `indent_size = N` – Adds N indent characters (spaces or tabs) beyond the base level
+- `indent_size = N` – Adds an indent of N columns beyond the base level
+- `indent_style = tab` – Fills the indent with as many tabs as fit, and the rest with spaces. Without `tab_width`, a tab is as wide as `indent_size`, so the indent is one tab
+- `indent_style = tab` without `indent_size` – Adds one tab
 - Opening `"""` on a line of their own – The rows get the exact indentation of that line, and `indent_size` is not used unless it is `0`
 
 ## Integration

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- **Breaking:** `indent_size` in `.editorconfig` is now a number of columns, as EditorConfig says, and `tab_width` is read. With `indent_style = tab`, a table gets one tab where it got `indent_size` tabs, or four without a size. Run the formatter once on a project that uses tabs. See [Configuration](https://github.com/nchaugen/tabletest-formatter#configuration-options)
 - With the opening `"""` on a line of their own, as google-java-format writes them, the rows get the indent of that line. Run the formatter after the Java or Kotlin formatter
 - Uses tabletest-parser 1.4.0 (was 1.3.0). A table with a `// @known-issue` comment that has no data row on the next line is left unchanged
 ### Fixed

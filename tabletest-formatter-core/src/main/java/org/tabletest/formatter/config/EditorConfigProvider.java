@@ -25,6 +25,7 @@ import org.ec4j.core.model.PropertyType;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Service for looking up formatting configuration from .editorconfig files.
@@ -51,7 +52,8 @@ import java.util.Objects;
  * <p><strong>Supported properties:</strong>
  * <ul>
  *   <li>{@code indent_style} - mapped to {@link IndentStyle} (space/tab)</li>
- *   <li>{@code indent_size} - number of indent characters per level</li>
+ *   <li>{@code indent_size} - number of columns per level, or {@code tab} for the width of a tab</li>
+ *   <li>{@code tab_width} - number of columns of a tab, by default {@code indent_size}</li>
  * </ul>
  *
  * <p><strong>Example .editorconfig:</strong>
@@ -62,7 +64,6 @@ import java.util.Objects;
  *
  * [*.kt]
  * indent_style = tab
- * indent_size = 1
  * </pre>
  */
 public final class EditorConfigProvider {
@@ -99,40 +100,19 @@ public final class EditorConfigProvider {
         try {
             ResourceProperties properties = service.queryProperties(Resources.ofPath(filePath, StandardCharsets.UTF_8));
 
-            IndentStyle indentStyle = parseIndentStyle(properties, defaults.indentStyle());
-            int indentSize = parseIndentSize(properties, defaults.indentSize());
-
-            return new Config(indentStyle, indentSize);
+            return IndentProperties.parse(
+                            valueOf(PropertyType.indent_style, properties),
+                            valueOf(PropertyType.indent_size, properties),
+                            valueOf(PropertyType.tab_width, properties))
+                    .configOr(defaults);
         } catch (Exception e) {
             // Graceful degradation: return defaults on any error
             return defaults;
         }
     }
 
-    private IndentStyle parseIndentStyle(ResourceProperties properties, IndentStyle defaultValue) {
-        Property indentStyleProperty = properties.getProperties().get(PropertyType.indent_style.getName());
-        if (indentStyleProperty == null) {
-            return defaultValue;
-        }
-
-        return switch (indentStyleProperty.getSourceValue().toLowerCase()) {
-            case "tab" -> IndentStyle.TAB;
-            case "space" -> IndentStyle.SPACE;
-            default -> defaultValue;
-        };
-    }
-
-    private int parseIndentSize(ResourceProperties properties, int defaultValue) {
-        Property indentSizeProperty = properties.getProperties().get(PropertyType.indent_size.getName());
-        if (indentSizeProperty == null) {
-            return defaultValue;
-        }
-
-        try {
-            int size = Integer.parseInt(indentSizeProperty.getSourceValue());
-            return size >= 0 ? size : defaultValue;
-        } catch (NumberFormatException e) {
-            return defaultValue;
-        }
+    private static Optional<String> valueOf(PropertyType<?> type, ResourceProperties properties) {
+        return Optional.ofNullable(properties.getProperties().get(type.getName()))
+                .map(Property::getSourceValue);
     }
 }

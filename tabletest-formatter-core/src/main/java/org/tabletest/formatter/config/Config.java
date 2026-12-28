@@ -18,9 +18,10 @@ package org.tabletest.formatter.config;
 import java.util.Objects;
 
 /**
- * File formatting configuration
+ * File formatting configuration: the characters of one indent level. An indent of tabs can end with spaces,
+ * where the level is not a whole number of tabs wide.
  */
-public record Config(IndentStyle indentStyle, int indentSize) {
+public record Config(IndentStyle indentStyle, int indentSize, int extraSpaces) {
 
     /**
      * Default indentation for tables in Java and Kotlin files
@@ -37,20 +38,34 @@ public record Config(IndentStyle indentStyle, int indentSize) {
      *
      * @param indentStyle the type of indentation (must not be null)
      * @param indentSize the number of indent characters (must be >= 0)
+     * @param extraSpaces the number of spaces after the indent characters (must be >= 0)
      * @throws NullPointerException     if indentStyle is null
-     * @throws IllegalArgumentException if indentSize is negative
+     * @throws IllegalArgumentException if indentSize or extraSpaces is negative
      */
     public Config {
         Objects.requireNonNull(indentStyle, "indentStyle must not be null");
         if (indentSize < 0) {
             throw new IllegalArgumentException("indentSize must not be negative: " + indentSize);
         }
+        if (extraSpaces < 0) {
+            throw new IllegalArgumentException("extraSpaces must not be negative: " + extraSpaces);
+        }
+    }
+
+    /**
+     * Creates a configuration with one kind of indent character.
+     *
+     * @param indentStyle the type of indentation (must not be null)
+     * @param indentSize the number of indent characters (must be >= 0)
+     */
+    public Config(IndentStyle indentStyle, int indentSize) {
+        this(indentStyle, indentSize, 0);
     }
 
     /**
      * The text that indents a line by one level.
      */
     public String indent() {
-        return indentStyle.repeat(indentSize);
+        return indentStyle.repeat(indentSize) + IndentStyle.SPACE.repeat(extraSpaces);
     }
 }
