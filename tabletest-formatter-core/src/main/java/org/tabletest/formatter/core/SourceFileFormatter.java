@@ -117,9 +117,7 @@ public class SourceFileFormatter {
                 .map(item -> ((StringArrayItem.Entry) item).value())
                 .toList();
 
-        String indent = config.indentSize() > 0
-                ? baseIndentString + config.indentStyle().repeat(config.indentSize())
-                : baseIndentString;
+        String indent = baseIndentString + config.indent();
 
         // Without one formatted line for each entry, the lines cannot go back into the array
         return formatter

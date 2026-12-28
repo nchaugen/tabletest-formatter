@@ -100,8 +100,7 @@ public class TableTestFormatter {
         Objects.requireNonNull(config, "config must not be null");
 
         return config.indentSize() > 0
-                ? formatAtIndent(
-                        tableText, baseIndentString + config.indentStyle().repeat(config.indentSize()))
+                ? formatAtIndent(tableText, baseIndentString + config.indent())
                 : alignColumns(tableText, UnaryOperator.identity());
     }
 

@@ -46,4 +46,11 @@ public record Config(IndentStyle indentStyle, int indentSize) {
             throw new IllegalArgumentException("indentSize must not be negative: " + indentSize);
         }
     }
+
+    /**
+     * The text that indents a line by one level.
+     */
+    public String indent() {
+        return indentStyle.repeat(indentSize);
+    }
 }
